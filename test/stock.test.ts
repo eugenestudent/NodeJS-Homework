@@ -1,12 +1,31 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
+
+vi.mock('../src/repositories/shipment.repository', () => {
+  return {
+    ShipmentRepository: class {
+      async createShipment(targetWarehouse: string, ingredients: any[]) {
+        return { id: 1, targetWarehouse, ingredients };
+      }
+    }
+  };
+});
 
 describe('Stock Shipment Route', () => {
   let app: FastifyInstance;
 
+  let originalGetHours: any;
+
   beforeEach(() => {
     app = buildApp();
+
+    originalGetHours = Date.prototype.getHours;
+    Date.prototype.getHours = () => 12;
+  });
+
+  afterEach(() => {
+    Date.prototype.getHours = originalGetHours;
   });
 
   it('should return 200 for a valid request body', async () => {
@@ -14,8 +33,10 @@ describe('Stock Shipment Route', () => {
       method: 'POST',
       url: '/stock/shipment',
       payload: {
-        ingredientName: 'Egg',
-        quantity: 2,
+        targetWarehouse: 'DAY',
+        ingredients: [
+          { id: 'Egg', units: 200 }
+        ]
       },
     });
 
@@ -24,12 +45,12 @@ describe('Stock Shipment Route', () => {
     expect(body.success).toBe(true);
   });
 
-  it('should return 400 for missing fields', async () => {
+  it('should return 400 for missing ingredients array (missing fields)', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/stock/shipment',
       payload: {
-        ingredientName: 'Tomato',
+        targetWarehouse: 'DAY',
       },
     });
 
@@ -41,8 +62,10 @@ describe('Stock Shipment Route', () => {
       method: 'POST',
       url: '/stock/shipment',
       payload: {
-        ingredientName: 'Cheese',
-        quantity: -10,
+        targetWarehouse: 'DAY',
+        ingredients: [
+          { id: 'Cheese', units: -10 }
+        ]
       },
     });
 
