@@ -1,10 +1,14 @@
 {
-  "name": "nodejs",
+  "name": "nodejs-monorepo",
   "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -30,6 +34,9 @@
     "vitest": "^4.1.2"
   },
   "dependencies": {
+    "@lokalise/api-contracts": "^6.11.0",
+    "@lokalise/backend-http-client": "^11.1.0",
+    "@lokalise/fastify-api-contracts": "^5.3.1",
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.8.4",
     "fastify-type-provider-zod": "^6.1.0",

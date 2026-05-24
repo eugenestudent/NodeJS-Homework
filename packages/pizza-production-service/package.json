@@ -1,0 +1,11 @@
+{
+  "name": "@pizza/production-service",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@pizza/api-contracts": "*",
+    "@lokalise/api-contracts": "^6.11.0",
+    "@lokalise/backend-http-client": "^11.1.0",
+    "zod": "^4.3.6"
+  }
+}
