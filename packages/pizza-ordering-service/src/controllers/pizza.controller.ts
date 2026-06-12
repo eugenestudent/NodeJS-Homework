@@ -5,6 +5,8 @@ import {
   pizzaIngredientAvailabilityContract 
 } from '@pizza/api-contracts';
 import { FastifyInstance } from 'fastify';
+import { OrderRepository } from '../repositories/order.repository';
+import { scheduleStaleOrderCheck } from '../jobs/stale-order.job';
 
 export const handlePizzaCompleted = buildFastifyRoute(
   pizzaCompletedContract,
@@ -21,6 +23,9 @@ export const handlePizzaReady = buildFastifyRoute(
   pizzaOrderReadyContract,
   async (request, reply) => {
     const { orderId } = request.params;
+
+    const repo = new OrderRepository();
+    await repo.updateOrderStatus(orderId, 'ready');
 
     request.log.info({ orderId }, 'Pizza order marked as ready');
 
@@ -58,4 +63,12 @@ export async function pizzaRoutes(app: FastifyInstance) {
   app.route(handlePizzaCompleted);
   app.route(handlePizzaReady);
   app.route(handleIngredientAvailability);
+
+  app.post('/orders', async (request, reply) => {
+    const { orderId } = request.body as { orderId: string };
+    const repo = new OrderRepository();
+    await repo.createOrder(orderId);
+    await scheduleStaleOrderCheck(orderId);
+    return reply.status(200).send({ success: true });
+  });
 }

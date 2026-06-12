@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ShipmentRepository } from '../src/repositories/shipment.repository';
+import { db } from '../src/db/db';
+import { shipments } from '../src/db/schema';
+import { eq } from 'drizzle-orm';
 
 describe('ShipmentRepository Tests', () => {
     const repo = new ShipmentRepository();
@@ -50,5 +53,25 @@ describe('ShipmentRepository Tests', () => {
 
         const verify = await repo.getShipmentById(testShipmentId);
         expect(verify).toBeNull();
+    });
+
+    it('6. deleteExpiredShipments - should successfully remove only shipments older than 7 days', async () => {
+        const ingredients = [{ id: 'test_flour', units: 50 }];
+        const shipmentToKeep = await repo.createShipment('TEST_WH', ingredients);
+        const shipmentToExpire = await repo.createShipment('TEST_WH', ingredients);
+
+        const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+        await db.update(shipments)
+            .set({ createdAt: eightDaysAgo })
+            .where(eq(shipments.id, shipmentToExpire.id));
+
+        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const deleted = await repo.deleteExpiredShipments(sevenDaysAgo);
+
+        const deletedIds = deleted.map(s => s.id);
+        expect(deletedIds).toContain(shipmentToExpire.id);
+        expect(deletedIds).not.toContain(shipmentToKeep.id);
+
+        await repo.deleteShipment(shipmentToKeep.id);
     });
 });
