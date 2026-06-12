@@ -1,6 +1,6 @@
 import { db } from '../db/db';
 import { shipments } from '../db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, lt } from 'drizzle-orm';
 import { Ingredient } from '../services/shipment.service';
 
 export class ShipmentRepository {
@@ -31,5 +31,11 @@ export class ShipmentRepository {
             .where(eq(shipments.id, id))
             .returning();
         return result;
+    }
+
+    async deleteExpiredShipments(olderThan: Date) {
+        return await db.delete(shipments)
+            .where(lt(shipments.createdAt, olderThan))
+            .returning();
     }
 }
